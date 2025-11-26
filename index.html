@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>La Quête Universitaire - MTU Quiz</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for aesthetic enhancements */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6; /* Light gray background */
+        }
+        .card {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s ease-in-out;
+        }
+        .option-button {
+            transition: all 0.15s ease-in-out;
+            cursor: pointer;
+            /* Ensure text wraps correctly and alignment is consistent on small screens */
+            white-space: normal; 
+            text-align: left;
+        }
+        .option-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .option-button.selected {
+            border: 3px solid #10b981; /* Emerald border for selected */
+            background-color: #ecfdf5; /* Lightest green background */
+        }
+        /* Mobile adjustment: Maximize space and reduce font size on small screens */
+        @media (max-width: 640px) {
+            #quiz-container {
+                padding: 1rem; /* Smaller padding on small screens */
+            }
+            #question-text {
+                font-size: 1.125rem; /* text-lg on mobile */
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <!-- Adjusted padding on small screens (p-4) and responsive text sizes -->
+    <div id="quiz-container" class="w-full max-w-lg mx-auto bg-white card rounded-xl p-4 sm:p-8 transition-all duration-500">
+        
+        <!-- Header -->
+        <h1 class="text-2xl sm:text-3xl font-bold text-center text-indigo-700 mb-2">
+            🎓 La Quête Universitaire 🎓
+        </h1>
+        <p id="sub-header" class="text-center text-gray-500 mb-6 text-sm sm:text-base"></p>
+
+        <!-- Quiz Area -->
+        <div id="quiz-area">
+            <!-- Question Card (p-4 on mobile, p-6 on desktop) -->
+            <div id="question-card" class="bg-indigo-50 p-4 sm:p-6 rounded-lg mb-6">
+                <p id="question-number" class="text-xs sm:text-sm font-semibold text-indigo-500 mb-2 uppercase"></p>
+                <h2 id="question-text" class="text-lg sm:text-xl font-semibold text-gray-800"></h2>
+            </div>
+            
+            <!-- Options -->
+            <div id="options-container" class="space-y-3">
+                <!-- Options will be dynamically inserted here -->
+            </div>
+
+            <!-- Action Button -->
+            <button id="next-button" onclick="nextQuestion()" class="w-full mt-6 py-3 px-4 bg-indigo-600 text-white font-bold rounded-lg shadow-md hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-500/50 transition duration-150 ease-in-out" disabled>
+                Vérifier et Suivant
+            </button>
+        </div>
+
+        <!-- Result Area (Hidden initially) -->
+        <div id="result-area" class="hidden text-center">
+            <h2 class="text-3xl font-bold text-indigo-600 mb-4">Résultats Finaux ! 🎉</h2>
+            <p class="text-6xl sm:text-7xl font-extrabold text-gray-800 mb-4" id="final-score">0/20</p>
+            <p class="text-base sm:text-lg text-gray-600 mb-8" id="feedback-message">...</p>
+            <button onclick="window.location.reload()" class="py-3 px-6 bg-emerald-500 text-white font-bold rounded-lg hover:bg-emerald-600 focus:outline-none focus:ring-4 focus:ring-emerald-500/50 transition duration-150">
+                Rejouer
+            </button>
+        </div>
+        
+    </div>
+
+    <!-- Modal for Feedback/Explanation (Uses responsive w-11/12 and max-w-md for mobile) -->
+    <div id="feedback-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 z-50 flex items-center justify-center hidden">
+        <div class="bg-white card rounded-xl p-6 w-11/12 max-w-md">
+            <h3 id="modal-title" class="text-xl sm:text-2xl font-bold mb-3 text-center"></h3>
+            <p id="modal-explanation" class="text-sm sm:text-base text-gray-700 mb-4"></p>
+            <button id="modal-close-button" class="w-full py-2 bg-indigo-500 text-white font-semibold rounded-lg hover:bg-indigo-600">
+                Continuer
+            </button>
+        </div>
+    </div>
+
+
+    <script>
+        // --- QUIZ DATA (20 Questions) ---
+        const questions = [
+            {
+                id: 1,
+                theme: "Le Système LMD",
+                question: "Combien de crédits validez-vous en moyenne par semestre dans le cycle de Licence au Maroc ?",
+                options: { "A": "10 crédits", "B": "30 crédits", "C": "60 crédits" },
+                reponse: "B",
+                explication: "Un semestre est généralement composé de **30 crédits (ECTS)**. Le cycle de Licence nécessite 180 crédits au total sur 6 semestres."
+            },
+            {
+                id: 2,
+                theme: "Les Styles d'Apprentissage (VAK)",
+                question: "Selon le modèle VAK, quel style d'apprentissage est souvent favorisé par l'écriture à la main, le mouvement ou la manipulation d'objets ?",
+                options: { "A": "Auditif", "B": "Visuel", "C": "Kinesthésique" },
+                reponse: "C",
+                explication: "L'apprenant **Kinesthésique** a besoin de bouger et d'interagir physiquement avec le contenu pour mieux apprendre."
+            },
+            {
+                id: 3,
+                theme: "Gestion du Temps",
+                question: "Quels sont les deux critères principaux utilisés par la Matrice d'Eisenhower pour classer et prioriser vos tâches universitaires ?",
+                options: { "A": "Durée et Difficulté", "B": "Urgence et Importance", "C": "Intérêt Personnel et Faisabilité" },
+                reponse: "B",
+                explication: "La Matrice d'Eisenhower catégorise les tâches en fonction de leur **'Urgence'** et de leur **'Importance'**, ce qui permet de mieux planifier et déléguer."
+            },
+            {
+                id: 4,
+                theme: "Les Techniques de Lecture",
+                question: "Pour la lecture rapide d'un document académique, que signifie l'étape d'« Écrémage » ?",
+                options: { "A": "Lire chaque mot attentivement.", "B": "Cerner les idées principales et informations pertinentes.", "C": "Surligner seulement les noms propres et les dates." },
+                reponse: "B",
+                explication: "L'**écrémage** consiste à filtrer rapidement le texte pour en extraire les idées essentielles et les informations pertinentes, sans lire mot à mot."
+            },
+            {
+                id: 5,
+                theme: "Régles de Validation",
+                question: "Dans le système universitaire, si vous obtenez une note de 9/20 dans un module, quelle est la condition pour qu'il soit quand même validé ('acquis') ?",
+                options: { "A": "Avoir une note supérieure ou égale à 10/20 à la session de rattrapage.", "B": "Valider le semestre par compensation (moyenne semestrielle ≥ 10/20).", "C": "Avoir une note minimale de 5/20 à ce module." },
+                reponse: "B",
+                explication: "Un module est acquis par **compensation** si la moyenne générale du semestre est **supérieure ou égale à 10/20**, et si aucune note de module n'est éliminatoire (généralement ≥ 5/20)."
+            },
+            // --- NOUVELLES QUESTIONS AJOUTÉES (6-20) ---
+            {
+                id: 6,
+                theme: "Validation",
+                question: "Pour qu'un semestre de Licence soit validé par compensation, quelle doit être la moyenne minimale du semestre ?",
+                options: { "A": "7/20", "B": "10/20", "C": "12/20" },
+                reponse: "B",
+                explication: "La compensation de semestre est acquise si la moyenne générale du semestre est d'au moins **10/20**."
+            },
+            {
+                id: 7,
+                theme: "Note-taking",
+                question: "Quelle méthode de prise de notes académique divise la page en trois sections (Notes, Mots-clés/Indice, Résumé) ?",
+                options: { "A": "Mind Mapping", "B": "Méthode Cornell", "C": "Méthode Linéaire" },
+                reponse: "B",
+                explication: "La **Méthode Cornell** est structurée pour faciliter la révision grâce à ses trois zones de prise de notes."
+            },
+            {
+                id: 8,
+                theme: "Note-taking",
+                question: "À quoi sert principalement un Mind Mapping (carte mentale) dans le contexte universitaire ?",
+                options: { "A": "Rédiger un plan de rapport détaillé", "B": "Organiser et visualiser les idées et les liens", "C": "Évaluer la crédibilité des sources" },
+                reponse: "B",
+                explication: "Le **Mind Mapping** permet d'organiser graphiquement l'information autour d'un concept central et de visualiser les relations entre les idées."
+            },
+            {
+                id: 9,
+                theme: "Concentration",
+                question: "Laquelle de ces techniques de gestion du temps est conçue pour améliorer la concentration en divisant le travail en intervalles de 25 minutes ?",
+                options: { "A": "La Matrice d'Eisenhower", "B": "La Technique Pomodoro", "C": "La Loi de Pareto" },
+                reponse: "B",
+                explication: "La **Technique Pomodoro** utilise un minuteur pour alterner des périodes de travail intensif (25 min) et de courtes pauses."
+            },
+            {
+                id: 10,
+                theme: "Révision/Mémoire",
+                question: "Selon la courbe de l'oubli d'Ebbinghaus, quel est le meilleur moment pour réviser l'information nouvellement apprise afin de la consolider ?",
+                options: { "A": "Juste avant l'examen", "B": "Dans les 24 heures suivant l'apprentissage initial", "C": "Une fois par mois" },
+                reponse: "B",
+                explication: "La courbe montre que l'on oublie rapidement. La première révision, idéalement dans les **24 heures**, est cruciale pour stopper la chute de rétention."
+            },
+            {
+                id: 11,
+                theme: "Objectifs (SMART)",
+                question: "Dans l'acronyme S.M.A.R.T. pour la définition des objectifs, que représente la lettre 'R' ?",
+                options: { "A": "Rédigé", "B": "Réalisable (Realistic)", "C": "Rapide" },
+                reponse: "B",
+                explication: "'R' représente **Réalisable (Realistic)** : l'objectif doit être atteignable compte tenu des ressources et du temps."
+            },
+            {
+                id: 12,
+                theme: "Recherche Documentaire",
+                question: "Qu'est-ce qu'un « État de l'art » (ou Revue de Littérature) dans la recherche académique ?",
+                options: { "A": "Le processus de mise en page finale du mémoire", "B": "Une synthèse critique des travaux existants sur le sujet", "C": "L'énoncé initial de la problématique" },
+                reponse: "B",
+                explication: "C'est une **synthèse critique** des travaux, théories et recherches déjà publiés sur votre sujet."
+            },
+            {
+                id: 13,
+                theme: "Problématique",
+                question: "Quelle est la principale qualité d'une problématique de recherche réussie ?",
+                options: { "A": "Être facile à répondre", "B": "Être claire, précise, et débattable", "C": "Être formulée sous forme de liste à puces" },
+                reponse: "B",
+                explication: "Une problématique doit être formulée comme une question qui est **claire, précise, et qui soulève un débat** ou une incertitude scientifique."
+            },
+            {
+                id: 14,
+                theme: "Outils Numériques",
+                question: "Quel outil est indispensable pour gérer automatiquement les références bibliographiques et les citations dans un rapport académique ?",
+                options: { "A": "Un éditeur de texte simple (Bloc-notes)", "B": "Un logiciel de gestion bibliographique (Zotero, Mendeley)", "C": "Une feuille de calcul Excel" },
+                reponse: "B",
+                explication: "Des outils comme **Zotero** ou **Mendeley** sont conçus pour insérer, formater et gérer automatiquement les sources et citations selon le style requis."
+            },
+            {
+                id: 15,
+                theme: "Présentation Orale",
+                question: "Dans la règle de Guy Kawasaki (10/20/30) pour une présentation efficace, que représente le chiffre 10 ?",
+                options: { "A": "10 minutes de questions/réponses", "B": "10 diapositives maximum", "C": "10 points de police minimum" },
+                reponse: "B",
+                explication: "La règle de Kawasaki suggère **10 diapositives maximum**, 20 minutes maximum de temps de parole, et une taille de police de 30 points minimum."
+            },
+            {
+                id: 16,
+                theme: "Intégrité Académique",
+                question: "Laquelle de ces actions est considérée comme du plagiat ?",
+                options: { "A": "Citer une source avec des guillemets et une référence", "B": "Paraphraser une idée sans la créditer", "C": "Discuter d'une idée en cours avec un autre étudiant" },
+                reponse: "B",
+                explication: "Le **plagiat** est l'utilisation des idées, du langage ou du travail d'autrui sans en mentionner la source, même si elle est paraphrasée."
+            },
+            {
+                id: 17,
+                theme: "Rédaction/Structure",
+                question: "Dans le plan d'un rapport ou d'un essai, quel est le rôle principal de l'Introduction ?",
+                options: { "A": "Développer tous les arguments principaux", "B": "Présenter le contexte, la problématique et le plan du travail", "C": "Résumer toutes les conclusions" },
+                reponse: "B",
+                explication: "L'introduction pose le sujet, expose la **problématique**, et annonce la structure (le plan) de votre développement."
+            },
+            {
+                id: 18,
+                theme: "Pensée Critique",
+                question: "Qu'est-ce que le Biais de Confirmation ?",
+                options: { "A": "La tendance à confirmer uniquement ce que le professeur dit", "B": "La tendance à chercher, interpréter et retenir les informations qui confirment ses propres croyances", "C": "La tendance à toujours remettre en cause les informations" },
+                reponse: "B",
+                explication: "Le **Biais de Confirmation** est la tendance à privilégier inconsciemment les données qui valident nos opinions préexistantes."
+            },
+            {
+                id: 19,
+                theme: "Techniques de Synthèse",
+                question: "Quelle est la différence essentielle entre un Résumé et une Synthèse ?",
+                options: { "A": "Le Résumé est plus long que la Synthèse", "B": "Le Résumé porte sur un seul document, la Synthèse combine plusieurs sources", "C": "Il n'y a aucune différence" },
+                reponse: "B",
+                explication: "Le Résumé est une réduction fidèle d'un seul texte. La **Synthèse** est une production nouvelle combinant et organisant les idées issues de **plusieurs documents**."
+            },
+            {
+                id: 20,
+                theme: "Examens",
+                question: "Que signifie l'expression « QCM » dans le contexte des examens universitaires ?",
+                options: { "A": "Qualité du Contenu du Module", "B": "Questions à Choix Multiples", "C": "Qualification du Corps Médical" },
+                reponse: "B",
+                explication: "QCM est l'acronyme de **Questions à Choix Multiples**, un format d'évaluation très courant à l'université."
+            }
+        ];
+
+        // --- GLOBAL STATE ---
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let selectedAnswer = null;
+        const totalQuestions = questions.length; // Now 20
+
+        // --- DOM ELEMENTS ---
+        const subHeader = document.getElementById('sub-header');
+        const questionNumberEl = document.getElementById('question-number');
+        const questionTextEl = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const nextButton = document.getElementById('next-button');
+        const quizArea = document.getElementById('quiz-area');
+        const resultArea = document.getElementById('result-area');
+        const finalScoreEl = document.getElementById('final-score');
+        const feedbackMessageEl = document.getElementById('feedback-message');
+        const feedbackModal = document.getElementById('feedback-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalExplanation = document.getElementById('modal-explanation');
+        const modalCloseButton = document.getElementById('modal-close-button');
+
+
+        // --- CORE FUNCTIONS ---
+
+        /** Renders the current question and options to the DOM. */
+        function renderQuestion() {
+            if (currentQuestionIndex >= totalQuestions) {
+                showResults();
+                return;
+            }
+
+            const q = questions[currentQuestionIndex];
+            selectedAnswer = null;
+            nextButton.disabled = true;
+            nextButton.textContent = "Sélectionnez une option...";
+            
+            subHeader.textContent = `Thème : ${q.theme}`;
+            questionNumberEl.textContent = `Question ${currentQuestionIndex + 1} / ${totalQuestions}`;
+            questionTextEl.innerHTML = q.question; 
+
+            optionsContainer.innerHTML = ''; // Clear previous options
+
+            Object.entries(q.options).forEach(([key, value]) => {
+                const button = document.createElement('button');
+                // Added text-base and sm:text-lg for better mobile sizing
+                button.className = 'option-button w-full text-base sm:text-lg text-left py-3 px-4 bg-gray-50 border-2 border-gray-200 rounded-lg text-gray-700 hover:bg-gray-100 font-medium';
+                button.innerHTML = `<strong>${key})</strong> ${value}`;
+                button.setAttribute('data-key', key);
+                button.onclick = () => selectOption(key, button);
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        /** Handles the selection of an option. */
+        function selectOption(key, element) {
+            selectedAnswer = key;
+            nextButton.disabled = false;
+            nextButton.textContent = "Vérifier et Suivant";
+            
+            // Remove 'selected' class from all buttons
+            document.querySelectorAll('.option-button').forEach(btn => {
+                btn.classList.remove('selected');
+                btn.classList.remove('border-emerald-500');
+                btn.classList.add('border-gray-200');
+            });
+            
+            // Add 'selected' class to the clicked button
+            element.classList.add('selected');
+            element.classList.remove('border-gray-200');
+            element.classList.add('border-emerald-500');
+        }
+
+        /** Handles clicking the next button (validates answer and shows feedback). */
+        function nextQuestion() {
+            if (!selectedAnswer) return;
+
+            const q = questions[currentQuestionIndex];
+            const isCorrect = selectedAnswer === q.reponse;
+
+            if (isCorrect) {
+                score++;
+                modalTitle.className = "text-xl sm:text-2xl font-bold mb-3 text-center text-emerald-600";
+                modalTitle.textContent = "✅ Correct !";
+            } else {
+                modalTitle.className = "text-xl sm:text-2xl font-bold mb-3 text-center text-red-600";
+                modalTitle.textContent = "❌ Incorrect !";
+            }
+            
+            // Highlight the correct answer in the explanation
+            let explanationHtml = q.explication.replace(
+                new RegExp(`(${q.reponse})`, 'g'), 
+                `<strong class="text-indigo-600">$1</strong>`
+            );
+            
+            // Add the 'The correct answer was...' message
+            if (!isCorrect) {
+                explanationHtml = `La bonne réponse était **${q.reponse}**.<br><br>` + explanationHtml;
+            }
+
+            modalExplanation.innerHTML = explanationHtml;
+            feedbackModal.classList.remove('hidden');
+
+            // Block interaction until modal is closed
+            nextButton.disabled = true;
+            
+            // Event listener for closing the modal
+            modalCloseButton.onclick = () => {
+                feedbackModal.classList.add('hidden');
+                currentQuestionIndex++;
+                renderQuestion();
+            };
+        }
+
+        /** Displays the final score and feedback message. */
+        function showResults() {
+            quizArea.classList.add('hidden');
+            resultArea.classList.remove('hidden');
+
+            finalScoreEl.textContent = `${score}/${totalQuestions}`;
+
+            let message;
+            if (score === totalQuestions) {
+                message = "Félicitations ! Vous êtes un(e) Maître(sse) de la MTU ! 🏆 Prêt(e) pour le campus !";
+            } else if (score >= totalQuestions * 0.8) {
+                message = "Excellent ! Vous avez une solide maîtrise de la MTU. Vous êtes bien préparé(e) !";
+            } else if (score >= totalQuestions * 0.6) {
+                message = "Bon travail ! Vous maîtrisez les bases essentielles. Quelques révisions et c'est l'excellence !";
+            }
+            else {
+                message = "Il y a encore quelques notions à revoir. Reprenez le module MTU pour garantir votre succès. 📚";
+            }
+            feedbackMessageEl.textContent = message;
+        }
+
+        // --- INITIALIZATION ---
+        document.addEventListener('DOMContentLoaded', () => {
+            // Update the score display in the result area immediately
+            document.getElementById('final-score').textContent = `0/${totalQuestions}`;
+            
+            nextButton.textContent = "Sélectionnez une option...";
+            renderQuestion();
+        });
+
+    </script>
+</body>
+</html>
